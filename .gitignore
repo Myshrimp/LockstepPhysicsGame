@@ -136,3 +136,14 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Project-specific IDE, diagnostics, and build outputs
+/.idea/
+/Artifacts/
+**/[Bb]in/
+**/[Oo]bj/
+**/.bee/
+
+# Keep the real SDK/test projects under Tools while ignoring Unity's root generated projects.
+!/[Tt]ools/**/*.csproj
+!/[Tt]ools/**/*.sln

@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <IsUnityGeneratedProject Condition="'$(MSBuildProjectName)' == 'Assembly-CSharp' Or '$(MSBuildProjectName)' == 'Assembly-CSharp-Editor'">true</IsUnityGeneratedProject>
+  </PropertyGroup>
+
+  <!-- The Entitas SDK source and tests live outside Assets and must not be compiled by Unity. -->
+  <ItemGroup Condition="'$(IsUnityGeneratedProject)' == 'true'">
+    <Compile Remove="Assets\ThirdParty\Entitas-1.14.1\**\*.cs" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\Entitas\*.dll" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\DesperateDevs\*.dll" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\Sherlog\*.dll" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\TCPeasy\*.dll" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Assembly-CSharp-Editor'">
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\Entitas\Editor\*.dll" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\DesperateDevs\Editor\*.dll" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\Jenny\Editor\*.dll" />
+    <Reference Include="$(MSBuildProjectDirectory)\Assets\Jenny\Editor\Jenny\*.dll" />
+  </ItemGroup>
+</Project>

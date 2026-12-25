@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64.cs" Link="Fix64.cs" />
+    <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64SinLut.cs" Link="Fix64SinLut.cs" />
+    <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64TanLut.cs" Link="Fix64TanLut.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\FixedVector3.cs" Link="FixedVector3.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\ShapeComponent.cs" Link="ShapeComponent.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\ShapeCollision.cs" Link="ShapeCollision.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\EnvironmentTag.cs" Link="EnvironmentTag.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\ForceComponents.cs" Link="ForceComponents.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\FixedForceSystem.cs" Link="FixedForceSystem.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\PositionComponent.cs" Link="PositionComponent.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\FixedMovementSystem.cs" Link="FixedMovementSystem.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Entitas">
+      <HintPath>..\..\Assets\Entitas\Entitas.dll</HintPath>
+    </Reference>
+    <Reference Include="DesperateDevs.Caching">
+      <HintPath>..\..\Assets\DesperateDevs\DesperateDevs.Caching.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
