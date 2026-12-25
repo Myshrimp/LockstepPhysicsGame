@@ -20,6 +20,11 @@
     <Compile Include="..\..\Assets\Scripts\Physics\FixedForceSystem.cs" Link="FixedForceSystem.cs" />
     <Compile Include="..\..\Assets\Scripts\Physics\PositionComponent.cs" Link="PositionComponent.cs" />
     <Compile Include="..\..\Assets\Scripts\Physics\FixedMovementSystem.cs" Link="FixedMovementSystem.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\MotorComponent.cs" Link="MotorComponent.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\MotorSystem.cs" Link="MotorSystem.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\RopeComponent.cs" Link="RopeComponent.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\RopeSystem.cs" Link="RopeSystem.cs" />
+    <Compile Include="..\..\Assets\Scripts\Physics\ShapeRaycast.cs" Link="ShapeRaycast.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "Assets/Scenes/SampleScene.unity"
 OUTPUT = ROOT / "Assets/Scenes/FixedPhysicsExample.unity"
 SHAPE_GUID = "40a37289aa0468942ba43bf92c3c2dd6"
+MOTOR_GUID = "b7f66e33e26b4d13b8bd34ddc97b11f0"
 RUNNER_GUID = "d4f4043ff7f64d6a9f4122f1545dd901"
 SCENE_GUID = "e15a81fd62c74d49a2cc6b3c540a2801"
 URP_LIT_GUID = "31321ba15b8f8eb4c954353edc038b1d"
@@ -124,6 +125,31 @@ MonoBehaviour:
     Shapes:
     - {shape}
   isEnvironment: {1 if environment else 0}
+""")
+
+
+def add_motor(obj):
+    add_component(obj, f"""--- !u!114 &{{id}}
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {{fileID: 0}}
+  m_PrefabInstance: {{fileID: 0}}
+  m_PrefabAsset: {{fileID: 0}}
+  m_GameObject: {{fileID: {{go}}}}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {{fileID: 11500000, guid: {MOTOR_GUID}, type: 3}}
+  m_Name:
+  m_EditorClassIdentifier:
+  moveForce: 35
+  jumpImpulse: 7
+  maxHorizontalSpeed: 5
+  groundFriction: 25
+  ropeRange: 12
+  ropeSpeed: 18
+  ropeRestLength: 2
+  springStrength: 35
+  ropeDamping: 4
 """)
 
 
@@ -322,6 +348,22 @@ for root_order, (name, position, scale, mesh, shape, collider) in enumerate(bodi
         add_capsule_collider(body)
     add_shape(body, shape, False)
 
+player = create_object(
+    "Player",
+    root_order=10,
+    position=(-4, 3, 2),
+    scale=('0.9', '0.9', '0.9'),
+)
+add_renderer(player, 10208)
+add_capsule_collider(player)
+add_shape(player, capsule_shape((-4, 3, 2), '0.45', '1.8'), False)
+add_motor(player)
+
+anchor = create_object("Rope Anchor", root_order=11, position=(1, 1, 2))
+add_renderer(anchor, 10202)
+add_box_collider(anchor)
+add_shape(anchor, box_shape((1, 1, 2), (1, 1, 1)), True)
+
 for obj in objects:
     components = "\n".join(f"  - component: {{fileID: {component}}}" for component in obj["components"])
     transform_id = new_id()
@@ -401,5 +443,5 @@ DefaultImporter:
   assetBundleName:
   assetBundleVariant:
 """, encoding="utf-8")
-print(f"Generated {OUTPUT} with {len(bodies)} dynamic bodies and one environment ground.")
+print(f"Generated {OUTPUT} with {len(bodies) + 1} dynamic bodies, a controllable player, a rope anchor, and one environment ground.")
 print(f"Quaternion validation passed for {len(rotations)} rotations; worst float32 error: {worst_quaternion_error:.3g}.")

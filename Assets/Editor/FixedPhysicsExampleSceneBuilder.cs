@@ -37,6 +37,12 @@ namespace ECSLock.Editor
             CreateBody("Falling Cube E", PrimitiveType.Cube, V(4, 4.5m, -0.75m), V(1, 1, 1),
                 FixedShape.Box(V(4, 4.5m, -0.75m), V(1, 1, 1)));
 
+            var player = CreateBody("Player", PrimitiveType.Capsule, V(-4, 3, 2), V(0.9m, 0.9m, 0.9m),
+                FixedShape.Capsule(V(-4, 3, 2), F(0.45m), F(1.8m), FixedVector3.UnitY));
+            player.AddComponent<MotorAuthoring>();
+            CreateBody("Rope Anchor", PrimitiveType.Cube, V(1, 1, 2), V(1, 1, 1),
+                FixedShape.Box(V(1, 1, 2), V(1, 1, 1)), true);
+
             var runner = new GameObject("Fixed Physics Example");
             runner.AddComponent<FixedPhysicsExample>();
             Selection.activeGameObject = runner;
@@ -46,7 +52,7 @@ namespace ECSLock.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuildSettings(ScenePath);
             AssetDatabase.Refresh();
-            Debug.Log("Created " + ScenePath + ". Press Play to run the fixed-point falling demo.");
+            Debug.Log("Created " + ScenePath + ". Press Play: WASD moves, Space jumps, E fires/releases the rope.");
         }
 
         private static void CreateEnvironment()
@@ -63,12 +69,13 @@ namespace ECSLock.Editor
             environment.AddComponent<ShapeAuthoring>().Configure(shape, true);
         }
 
-        private static void CreateBody(
+        private static GameObject CreateBody(
             string name,
             PrimitiveType primitive,
             FixedVector3 position,
             FixedVector3 scale,
-            FixedShape fixedShape)
+            FixedShape fixedShape,
+            bool isEnvironment = false)
         {
             var body = GameObject.CreatePrimitive(primitive);
             body.name = name;
@@ -76,7 +83,8 @@ namespace ECSLock.Editor
             body.transform.localScale = scale.ToUnity();
             var shape = new ShapeComponent();
             shape.Shapes.Add(fixedShape);
-            body.AddComponent<ShapeAuthoring>().Configure(shape, false);
+            body.AddComponent<ShapeAuthoring>().Configure(shape, isEnvironment);
+            return body;
         }
 
         private static void CreateCamera()

@@ -23,6 +23,13 @@ internal static class Program
         Run("Dynamic entity receives force, gravity, and impulse", DynamicForces);
         Run("EnvironmentTag rejects every force and preserves velocity", EnvironmentForces);
         Run("Falling sphere, box, and capsule land while ground stays fixed", MovementTests.SphereBoxCapsuleLand);
+        Run("Motor applies force, limits horizontal speed, and jumps", MotorRopeTests.MotorForceSpeedAndJump);
+        Run("Ground friction stops without reversing", MotorRopeTests.GroundFrictionStopsWithoutReversing);
+        Run("Environment motor rejects force and impulse", MotorRopeTests.EnvironmentMotorRejectsForce);
+        Run("Fixed rays hit sphere, box, capsule, and nearest entity", MotorRopeTests.RaycastShapesAndNearestEntity);
+        Run("Rope advances, attaches, pulls, releases, and spares environment", MotorRopeTests.RopeFliesAndConnectsToEnvironment);
+        Run("Rope spring and damping apply opposite forces", MotorRopeTests.RopeSpringAndDampingApplyOppositeForces);
+        Run("Grounded motor slides horizontally and jumps", MotorRopeTests.GroundedMotorSlidesAndJumps);
 
         Console.WriteLine($"Passed: {_passed}; Failed: {Failures.Count}");
         foreach (var failure in Failures)
