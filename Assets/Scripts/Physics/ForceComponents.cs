@@ -1,8 +1,10 @@
+using ECSLock.Lockstep;
 using Entitas;
 using FixMath.NET;
 
 namespace ECSLock.Physics
 {
+    [DeterministicState]
     public sealed class ForceComponent : IComponent
     {
         public FixedVector3 AccumulatedForce;
@@ -16,6 +18,7 @@ namespace ECSLock.Physics
         }
     }
 
+    [DeterministicState]
     public sealed class VelocityComponent : IComponent
     {
         public FixedVector3 Value;

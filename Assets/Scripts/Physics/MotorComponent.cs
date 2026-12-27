@@ -1,4 +1,5 @@
 using System;
+using ECSLock.Lockstep;
 using Entitas;
 using FixMath.NET;
 
@@ -9,6 +10,7 @@ namespace ECSLock.Physics
     /// VelocityComponent belonging to the same entity as its ShapeComponent.
     /// </summary>
     [Serializable]
+    [DeterministicState]
     public sealed class MotorComponent : IComponent
     {
         public FixedVector3 MoveIntent;

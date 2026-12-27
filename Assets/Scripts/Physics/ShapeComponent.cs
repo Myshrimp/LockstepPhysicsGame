@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ECSLock.Lockstep;
 using Entitas;
 using FixMath.NET;
 
@@ -122,6 +123,7 @@ namespace ECSLock.Physics
     /// Moving baked content requires rebaking or explicitly transforming these shapes.
     /// </summary>
     [Serializable]
+    [DeterministicState]
     public sealed class ShapeComponent : IComponent
     {
         public List<FixedShape> Shapes = new List<FixedShape>();

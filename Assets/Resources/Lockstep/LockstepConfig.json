@@ -1,0 +1,13 @@
+{
+  "SimulationHz": 50,
+  "InputDelayFrames": 2,
+  "MaxRollbackFrames": 120,
+  "MaxCommandsPerFramePerPlayer": 16,
+  "MaxFutureFrameLead": 300,
+  "HashIntervalFrames": 5,
+  "MaxStepsPerAdvance": 8,
+  "ProtocolVersion": 1,
+  "CommandAssemblyNames": [
+    "Assembly-CSharp"
+  ]
+}

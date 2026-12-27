@@ -1,3 +1,4 @@
+using ECSLock.Lockstep;
 using Entitas;
 using FixMath.NET;
 
@@ -7,6 +8,7 @@ namespace ECSLock.Physics
     /// Runtime rope state. TargetOffset is the fixed-point offset from the
     /// target PositionComponent to the attached point.
     /// </summary>
+    [DeterministicState]
     public sealed class RopeComponent : IComponent
     {
         public bool IsFiring;
