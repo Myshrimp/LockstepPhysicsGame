@@ -9,5 +9,11 @@
   "ProtocolVersion": 1,
   "CommandAssemblyNames": [
     "Assembly-CSharp"
-  ]
+  ],
+  "HashRecording": {
+    "Enabled": false,
+    "OutputDirectory": "HashLogs",
+    "FlushIntervalFrames": 50,
+    "IncludeInitialFrame": true
+  }
 }

@@ -267,6 +267,8 @@ switch (result)
 
 **哈希不一致不会自动修复游戏。** 修复必须选择真相来源，例如请求权威快照、重连或由服务器重建。只在双方已经拥有同一组命令的确认帧上比较哈希，否则预测差异可能只是正常等待远端命令。
 
+需要离线定位第一个分叉帧时，使用 `FrameHashRecorder` 记录普通预测和回滚修订哈希，再运行 `python Tools/LockstepHashCompare/compare.py 端A日志 端B日志`。完整启用方法见 `Docs/Lockstep/HashRecording.md`。
+
 ## 6. 配置项说明
 
 默认文件：`Assets/Resources/Lockstep/LockstepConfig.json`。
@@ -282,6 +284,7 @@ switch (result)
 | `MaxStepsPerAdvance` | 单次 Unity Update 最多追多少帧 | 防止卡顿后螺旋追帧，多余完整步长会计入丢弃时间 |
 | `ProtocolVersion` | 命令和状态协议版本 | 不兼容改动必须提升 |
 | `CommandAssemblyNames` | 反射扫描的程序集简单名称 | 默认 `Assembly-CSharp`，拆程序集后需同步配置 |
+| `HashRecording` | 离线哈希日志开关、目录、刷盘间隔和初始帧设置 | 默认关闭；刷盘越频繁，崩溃时尾部损失越少但磁盘开销越大 |
 
 配置缺失、为零、范围不合法或程序集名为空会在初始化时直接报错。FNV 常量和初始帧 `-1` 是算法定义，不是游戏超参数。
 

@@ -84,6 +84,7 @@ bridge_arguments += [str(path) for path in sources if path.name != "Program.cs"]
 bridge_arguments += [
     str(ROOT / "Assets" / "Scripts" / "Example" / "Lockstep" / "CharacterCommands.cs"),
     str(ROOT / "Assets" / "Scripts" / "Integration" / "UnityLockstepClock.cs"),
+    str(ROOT / "Assets" / "Scripts" / "Integration" / "UnityFrameHashRecorderFactory.cs"),
 ]
 bridge_response = OUT / "compile_unity_bridge.rsp"
 bridge_response.write_text(
@@ -113,4 +114,14 @@ runtime_config = {
 
 print("Running lockstep core tests...")
 result = subprocess.run([str(DOTNET), str(output)], cwd=ROOT)
+if result.returncode == 0:
+    print("Checking standalone offline hash comparison...")
+    subprocess.run([
+        sys.executable,
+        str(ROOT / "Tools" / "LockstepHashCompare" / "compare.py"),
+        str(OUT / "HashLogs" / "predicted_test.hash.jsonl"),
+        str(OUT / "HashLogs" / "reference_test.hash.jsonl"),
+        "--output",
+        str(OUT / "HashLogs" / "comparison.json"),
+    ], cwd=ROOT, check=True)
 sys.exit(result.returncode)

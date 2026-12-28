@@ -37,6 +37,9 @@ namespace ECSLock.Lockstep
         [DataMember]
         public string[] CommandAssemblyNames { get; set; }
 
+        [DataMember]
+        public HashRecordingConfiguration HashRecording { get; set; }
+
         public Fix64 DeltaTime => Fix64.One / (Fix64)SimulationHz;
 
         public static LockstepConfiguration Load(string path)
@@ -100,6 +103,13 @@ namespace ECSLock.Lockstep
                     throw new InvalidDataException("Command assembly names cannot be empty.");
                 }
             }
+
+            if (HashRecording == null)
+            {
+                throw new InvalidDataException("HashRecording configuration is required.");
+            }
+
+            HashRecording.Validate();
         }
 
         private static void RequirePositive(int value, string name)

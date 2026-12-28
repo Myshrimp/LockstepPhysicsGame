@@ -75,3 +75,24 @@ Unity 时钟适配器与示例命令也已通过独立编译检查。
 通俗接入、状态扩展、网络哈希和不同游戏类型的建议见 `Docs/Lockstep/IntegrationGuide.md`。
 
 后续可优先考虑：在真实 FishNet 双端环境中联调确认帧哈希交换，再根据大型场景的性能测量决定是否需要差量快照。
+
+## 2026-12-27：提交与帧哈希离线诊断
+
+上一阶段核心首先提交为 `a1f27fa Add deterministic lockstep rollback core`，随后开始独立增加哈希记录功能。
+
+### 新增功能
+
+- `FrameHashRecorder`：以 UTF-8 JSON Lines 记录普通预测帧和回滚重算帧，包含递增执行序号、回滚序号和十六进制哈希。
+- 文件头记录端名、运行 ID、UTC 时间和完整帧同步配置；使用 `FileMode.CreateNew` 防止覆盖旧运行日志。
+- `FrameHashLogReader` / `FrameHashComparer`：校验日志格式，按每帧最后一次执行结果进行多端比对，报告首个分叉、缺帧和配置差异。
+- `UnityFrameHashRecorderFactory`：从配置启用记录，默认写入 `Application.persistentDataPath/HashLogs`。
+- `Tools/LockstepHashCompare/compare.py`：不依赖 Unity 的离线命令行工具，支持多端、完整 JSON 报告和脚本退出码。
+- 新增 `HashRecording` 配置段，控制启用、输出目录、刷盘间隔和初始帧记录。
+
+### 新验证
+
+- 行为测试增加到 12 项：预测端经历回滚后，与提前收到命令的参考端日志最终帧完全一致；人为修改一个哈希后能定位到对应帧，配置差异也能被报告。
+- Python 独立工具已读取 C# 实际生成的日志，输出 `MATCH: 2 endpoints, 6 frames`，完整报告写入测试临时目录。
+- 一键测试脚本已同时覆盖 C# 记录器、核心比较器和 Python 离线工具互操作。
+
+详细使用方式见 `Docs/Lockstep/HashRecording.md`。

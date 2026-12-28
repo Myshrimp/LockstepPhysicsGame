@@ -32,7 +32,8 @@ internal static class Program
             HistoryLimitAndCommandLimitAreEnforced,
             InvalidDeterministicFloatIsRejected,
             FixedStepAccumulatorHonorsConfiguration,
-            TransportReceivesWithoutEcho
+            TransportReceivesWithoutEcho,
+            FrameHashRecordingSupportsOfflineComparison
         };
 
         try
@@ -287,6 +288,62 @@ internal static class Program
         Equal(3, counter.Value);
     }
 
+    private static void FrameHashRecordingSupportsOfflineComparison()
+    {
+        var directory = Path.Combine("Temp", "LockstepCoreTests", "HashLogs");
+        Directory.CreateDirectory(directory);
+        var predictedPath = Path.Combine(directory, "predicted_test.hash.jsonl");
+        var referencePath = Path.Combine(directory, "reference_test.hash.jsonl");
+        File.Delete(predictedPath);
+        File.Delete(referencePath);
+
+        var predicted = CreateCounterEngine(out _, out _);
+        var reference = CreateCounterEngine(out _, out _);
+        var predictedRecorder = new FrameHashRecorder(
+            predicted, "predicted", "test", predictedPath, predicted.Configuration.HashRecording);
+        var referenceRecorder = new FrameHashRecorder(
+            reference, "reference", "test", referencePath, reference.Configuration.HashRecording);
+
+        reference.SubmitLocalCommand(0, 1, 1, new AddCommand { EntityId = 0, Amount = 10 });
+        for (var i = 0; i < 5; i++)
+        {
+            reference.AdvanceOneFrame();
+            predicted.AdvanceOneFrame();
+        }
+
+        predicted.SubmitLocalCommand(0, 1, 1, new AddCommand { EntityId = 0, Amount = 10 });
+        predictedRecorder.Dispose();
+        referenceRecorder.Dispose();
+
+        var predictedLog = FrameHashLogReader.Read(predictedPath);
+        var referenceLog = FrameHashLogReader.Read(referencePath);
+        var comparison = FrameHashComparer.Compare(predictedLog, referenceLog);
+        Assert(comparison.AreEqual);
+        Assert(predictedLog.Frames.Count > referenceLog.Frames.Count);
+        Equal(-1L, comparison.Frames[0].Frame);
+
+        FrameHashLogFrame corrupted = null;
+        foreach (var frame in referenceLog.Frames)
+        {
+            if (frame.Frame == 1)
+            {
+                corrupted = frame;
+            }
+        }
+
+        Assert(corrupted != null);
+        corrupted.Hash = corrupted.Hash == "0000000000000000"
+            ? "0000000000000001"
+            : "0000000000000000";
+        comparison = FrameHashComparer.Compare(predictedLog, referenceLog);
+        Assert(!comparison.AreEqual);
+        Equal(1L, comparison.FirstDivergence.Frame);
+
+        predictedLog.Header.Configuration.SimulationHz++;
+        comparison = FrameHashComparer.Compare(predictedLog, referenceLog);
+        Assert(comparison.MetadataIssues.Count > 0);
+    }
+
     private static LockstepEngine CreateCounterEngine(
         out Context<Entity> world,
         out TestCounter counter,
@@ -323,7 +380,13 @@ internal static class Program
   ""HashIntervalFrames"": 5,
   ""MaxStepsPerAdvance"": 8,
   ""ProtocolVersion"": 1,
-  ""CommandAssemblyNames"": [""LockstepTests""]
+  ""CommandAssemblyNames"": [""LockstepTests""],
+  ""HashRecording"": {
+    ""Enabled"": false,
+    ""OutputDirectory"": ""HashLogs"",
+    ""FlushIntervalFrames"": 1,
+    ""IncludeInitialFrame"": true
+  }
 }");
         configuration.MaxRollbackFrames = maxRollbackFrames;
         configuration.MaxCommandsPerFramePerPlayer = maxCommands;
