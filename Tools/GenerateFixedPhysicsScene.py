@@ -320,7 +320,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   gravity: {fixed_vector(0, '-9.81', 0)}
-  ticksPerSecond: 50
+  lockstepConfiguration: {{fileID: 0}}
+  localPlayerId: 0
 """)
 
 environment = create_object("Environment", root_order=4)

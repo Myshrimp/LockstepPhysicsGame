@@ -12,6 +12,7 @@
     <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64.cs" Link="Fix64.cs" />
     <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64SinLut.cs" Link="Fix64SinLut.cs" />
     <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64TanLut.cs" Link="Fix64TanLut.cs" />
+    <Compile Include="..\..\Assets\Scripts\Lockstep\State\DeterministicStateAttribute.cs" Link="DeterministicStateAttribute.cs" />
     <Compile Include="..\..\Assets\Scripts\Physics\FixedVector3.cs" Link="FixedVector3.cs" />
     <Compile Include="..\..\Assets\Scripts\Physics\ShapeComponent.cs" Link="ShapeComponent.cs" />
     <Compile Include="..\..\Assets\Scripts\Physics\ShapeCollision.cs" Link="ShapeCollision.cs" />

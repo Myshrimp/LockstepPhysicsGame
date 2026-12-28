@@ -13,7 +13,10 @@
     <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64SinLut.cs" Link="Fix64SinLut.cs" />
     <Compile Include="..\..\Assets\ThirdParty\FixedPoint\src\Fix64TanLut.cs" Link="Fix64TanLut.cs" />
     <Compile Include="..\..\Assets\Scripts\Physics\*.cs" Link="Physics\%(FileName)%(Extension)" />
+    <Compile Include="..\..\Assets\Scripts\Lockstep\**\*.cs" Link="Lockstep\%(RecursiveDir)%(FileName)%(Extension)" />
+    <Compile Include="..\..\Assets\Scripts\Integration\*.cs" Link="Integration\%(FileName)%(Extension)" />
     <Compile Include="..\..\Assets\Scripts\Example\*.cs" Link="Example\%(FileName)%(Extension)" />
+    <Compile Include="..\..\Assets\Scripts\Example\Lockstep\*.cs" Link="Example\Lockstep\%(FileName)%(Extension)" />
     <Compile Include="..\..\Assets\Editor\*.cs" Link="Editor\%(FileName)%(Extension)" />
   </ItemGroup>
 

@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using ECSLock.Example.Lockstep;
+using ECSLock.Integration;
+using ECSLock.Lockstep;
 using ECSLock.Physics;
 using Entitas;
 using FixMath.NET;
@@ -8,8 +11,8 @@ using UnityEngine;
 namespace ECSLock.Example
 {
     /// <summary>
-    /// Runs the sample without Unity Rigidbody physics. ShapeAuthoring remains
-    /// untouched; every entity receives a runtime deep copy of its shapes.
+    /// Runs the sample without Unity Rigidbody physics. Unity input becomes
+    /// delayed deterministic commands; rendering only reads simulation results.
     /// </summary>
     public sealed class FixedPhysicsExample : MonoBehaviour
     {
@@ -24,24 +27,31 @@ namespace ECSLock.Example
         [SerializeField]
         private FixedVector3 gravity = new FixedVector3(Fix64.Zero, (Fix64)(-9.81m), Fix64.Zero);
 
-        [SerializeField, Range(10, 240)]
-        private int ticksPerSecond = 50;
+        [SerializeField]
+        private TextAsset lockstepConfiguration = null;
+
+        [SerializeField, Min(0)]
+        private int localPlayerId = 0;
 
         private Context<Entity> _context;
         private MotorSystem _motorSystem;
         private RopeSystem _ropeSystem;
         private FixedForceSystem _forceSystem;
         private FixedMovementSystem _movementSystem;
-        private Fix64 _accumulator;
+        private LockstepConfiguration _configuration;
+        private LockstepEngine _engine;
+        private FixedStepAccumulator _clock;
+        private DelayedLocalCommandDispatcher _commandDispatcher;
         private readonly List<Entity> _visualEntities = new List<Entity>();
         private readonly List<Transform> _visualTransforms = new List<Transform>();
-        private MotorComponent _playerMotor;
-        private RopeComponent _playerRope;
-        private PositionComponent _playerPosition;
-        private LineRenderer _ropeLine;
-        private Material _ropeMaterial;
+        private Entity _playerEntity;
+        private FixedVector3 _moveIntent;
+        private FixedVector3 _lastSubmittedMove;
+        private bool _hasSubmittedMove;
         private bool _pendingJump;
         private bool _pendingRopeToggle;
+        private LineRenderer _ropeLine;
+        private Material _ropeMaterial;
 
         public int BodyCount => _visualEntities.Count;
 
@@ -106,15 +116,11 @@ namespace ECSLock.Example
                 var motorAuthoring = authoring.GetComponent<MotorAuthoring>();
                 if (motorAuthoring != null && !authoring.IsEnvironment)
                 {
-                    var motor = motorAuthoring.CreateMotor();
-                    var rope = motorAuthoring.CreateRope();
-                    entity.AddComponent(MotorIndex, motor);
-                    entity.AddComponent(RopeIndex, rope);
-                    if (_playerMotor == null)
+                    entity.AddComponent(MotorIndex, motorAuthoring.CreateMotor());
+                    entity.AddComponent(RopeIndex, motorAuthoring.CreateRope());
+                    if (_playerEntity == null)
                     {
-                        _playerMotor = motor;
-                        _playerRope = rope;
-                        _playerPosition = (PositionComponent)entity.GetComponent(PositionIndex);
+                        _playerEntity = entity;
                     }
                 }
 
@@ -126,49 +132,55 @@ namespace ECSLock.Example
                     SetBodyColor(authoring, colorIndex++);
                 }
             }
+
+            InitializeLockstep();
+        }
+
+        private void InitializeLockstep()
+        {
+            var configurationAsset = lockstepConfiguration != null
+                ? lockstepConfiguration
+                : Resources.Load<TextAsset>("Lockstep/LockstepConfig");
+            if (configurationAsset == null)
+            {
+                throw new InvalidOperationException(
+                    "Missing Resources/Lockstep/LockstepConfig.json. Assign a configuration TextAsset explicitly.");
+            }
+
+            _configuration = UnityLockstepConfigurationLoader.Load(configurationAsset);
+            var registry = new LockstepCommandRegistry();
+            registry.AutoRegisterLoaded(_configuration.CommandAssemblyNames);
+            var simulation = new DelegateLockstepSimulation(_context, ExecuteSimulationFrame);
+
+            // The constructor captures frame -1 only after every entity exists.
+            _engine = new LockstepEngine(_configuration, simulation, registry);
+            _clock = new FixedStepAccumulator(_configuration);
+            _commandDispatcher = new DelayedLocalCommandDispatcher(_engine, localPlayerId);
+        }
+
+        private void ExecuteSimulationFrame(LockstepFrameContext frame)
+        {
+            _motorSystem.DeltaTime = frame.DeltaTime;
+            _ropeSystem.DeltaTime = frame.DeltaTime;
+            _forceSystem.Gravity = gravity;
+            _forceSystem.DeltaTime = frame.DeltaTime;
+            _movementSystem.DeltaTime = frame.DeltaTime;
+            _motorSystem.Execute();
+            _ropeSystem.Execute();
+            _forceSystem.Execute();
+            _movementSystem.Execute();
         }
 
         private void Update()
         {
-            if (_context == null || ticksPerSecond <= 0)
+            if (_context == null || _engine == null)
             {
                 return;
             }
 
             ReadPlayerInput();
-            var step = Fix64.One / (Fix64)ticksPerSecond;
             var frameTime = (Fix64)(decimal)Mathf.Min(Time.deltaTime, 0.25f);
-            _accumulator += frameTime;
-            var steps = 0;
-
-            while (_accumulator >= step && steps < 15)
-            {
-                if (_playerMotor != null)
-                {
-                    // Queue edge inputs until a fixed tick actually consumes them.
-                    _playerMotor.JumpRequested |= _pendingJump;
-                    _playerRope.FireRequested |= _pendingRopeToggle;
-                    _pendingJump = false;
-                    _pendingRopeToggle = false;
-                }
-
-                _motorSystem.DeltaTime = step;
-                _ropeSystem.DeltaTime = step;
-                _forceSystem.Gravity = gravity;
-                _forceSystem.DeltaTime = step;
-                _movementSystem.DeltaTime = step;
-                _motorSystem.Execute();
-                _ropeSystem.Execute();
-                _forceSystem.Execute();
-                _movementSystem.Execute();
-                _accumulator -= step;
-                steps++;
-            }
-
-            if (steps == 15)
-            {
-                _accumulator = Fix64.Zero;
-            }
+            _clock.Advance(frameTime, _engine, SubmitLocalCommands);
 
             for (var i = 0; i < _visualEntities.Count; i++)
             {
@@ -181,7 +193,7 @@ namespace ECSLock.Example
 
         private void ReadPlayerInput()
         {
-            if (_playerMotor == null)
+            if (_playerEntity == null)
             {
                 return;
             }
@@ -190,9 +202,43 @@ namespace ECSLock.Example
                 - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
             var z = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1 : 0)
                 - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1 : 0);
-            _playerMotor.MoveIntent = new FixedVector3((Fix64)x, Fix64.Zero, (Fix64)z);
+            _moveIntent = new FixedVector3((Fix64)x, Fix64.Zero, (Fix64)z);
             _pendingJump |= Input.GetKeyDown(KeyCode.Space);
             _pendingRopeToggle |= Input.GetKeyDown(KeyCode.E);
+        }
+
+        private void SubmitLocalCommands()
+        {
+            if (_playerEntity == null)
+            {
+                return;
+            }
+
+            var entityId = _playerEntity.creationIndex;
+            if (!_hasSubmittedMove || _moveIntent != _lastSubmittedMove)
+            {
+                _commandDispatcher.Submit(new SetMotorMoveCommand
+                {
+                    EntityId = entityId,
+                    XRaw = _moveIntent.XRaw,
+                    YRaw = _moveIntent.YRaw,
+                    ZRaw = _moveIntent.ZRaw
+                });
+                _lastSubmittedMove = _moveIntent;
+                _hasSubmittedMove = true;
+            }
+
+            if (_pendingJump)
+            {
+                _commandDispatcher.Submit(new RequestJumpCommand { EntityId = entityId });
+                _pendingJump = false;
+            }
+
+            if (_pendingRopeToggle)
+            {
+                _commandDispatcher.Submit(new ToggleRopeCommand { EntityId = entityId });
+                _pendingRopeToggle = false;
+            }
         }
 
         private void CreateRopeLine()
@@ -218,20 +264,22 @@ namespace ECSLock.Example
                 return;
             }
 
-            var visible = _playerRope != null && (_playerRope.IsFiring || _playerRope.IsConnected);
+            var rope = _playerEntity?.GetLockstepComponent<RopeComponent>();
+            var position = _playerEntity?.GetLockstepComponent<PositionComponent>();
+            var visible = rope != null && position != null && (rope.IsFiring || rope.IsConnected);
             _ropeLine.enabled = visible;
             if (!visible)
             {
                 return;
             }
 
-            _ropeLine.SetPosition(0, ToUnity(_playerPosition.Value));
-            _ropeLine.SetPosition(1, ToUnity(_playerRope.Tip));
+            _ropeLine.SetPosition(0, ToUnity(position.Value));
+            _ropeLine.SetPosition(1, ToUnity(rope.Tip));
         }
 
         private void OnGUI()
         {
-            if (_context == null)
+            if (_engine == null)
             {
                 return;
             }
@@ -239,19 +287,28 @@ namespace ECSLock.Example
             GUI.Label(
                 new Rect(16f, 14f, 850f, 26f),
                 "Move: WASD / Arrows    Jump: Space    Fire or release rope: E");
-            if (_playerMotor != null)
+            var motor = _playerEntity?.GetLockstepComponent<MotorComponent>();
+            var rope = _playerEntity?.GetLockstepComponent<RopeComponent>();
+            if (motor != null && rope != null)
             {
-                var ropeState = _playerRope.IsConnected
+                var ropeState = rope.IsConnected
                     ? "Connected - damped spring active"
-                    : _playerRope.IsFiring ? "Firing" : "Ready";
+                    : rope.IsFiring ? "Firing" : "Ready";
                 GUI.Label(
                     new Rect(16f, 40f, 850f, 26f),
-                    "Rope: " + ropeState + "    Grounded: " + _playerMotor.IsGrounded);
+                    "Rope: " + ropeState + "    Grounded: " + motor.IsGrounded);
             }
+
+            GUI.Label(
+                new Rect(16f, 66f, 850f, 26f),
+                "Frame: " + _engine.CurrentFrame
+                + "    Input delay: " + _configuration.InputDelayFrames + " frames"
+                + "    Next command target: " + _commandDispatcher.NextTargetFrame);
         }
 
         private void OnDestroy()
         {
+            _engine?.Dispose();
             if (_ropeMaterial != null)
             {
                 Destroy(_ropeMaterial);

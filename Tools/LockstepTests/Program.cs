@@ -23,6 +23,7 @@ internal static class Program
         var tests = new Action[]
         {
             ConfigurationLoadsAndValidates,
+            LocalCommandsHonorConfiguredDelay,
             ReflectionRegistrationAndCodecRoundTrip,
             LateCommandRollsBackAndConverges,
             CommandsHaveDeterministicOrder,
@@ -62,6 +63,36 @@ internal static class Program
         Equal(Fix64.One / (Fix64)50, configuration.DeltaTime);
         Throws<InvalidDataException>(() => LockstepConfiguration.Parse("{\"SimulationHz\":50}"));
         Throws<InvalidDataException>(() => LockstepConfiguration.Parse("{ \"SimulationHz\": 0 }"));
+    }
+
+    private static void LocalCommandsHonorConfiguredDelay()
+    {
+        var configuration = Configuration();
+        configuration.InputDelayFrames = 3;
+        var engine = CreateCounterEngine(out _, out var counter, configuration: configuration);
+        var dispatcher = new DelayedLocalCommandDispatcher(engine, 0);
+        var clock = new FixedStepAccumulator(configuration);
+        var submissions = 0;
+        Equal(3, dispatcher.DelayFrames);
+        Equal(3L, dispatcher.NextTargetFrame);
+
+        for (var frame = 0; frame < 3; frame++)
+        {
+            clock.Advance(engine.DeltaTime, engine, () =>
+            {
+                Equal(3L + submissions, dispatcher.Submit(new AddCommand { EntityId = 0, Amount = 10 }));
+                submissions++;
+            });
+        }
+
+        Equal(3, submissions);
+        Equal(2L, engine.CurrentFrame);
+        // The counter simulation adds one per frame; no command has executed yet.
+        Equal(3, counter.Value);
+        clock.Advance(engine.DeltaTime, engine);
+        Equal(3L, engine.CurrentFrame);
+        Equal(14, counter.Value);
+        Equal(7L, dispatcher.NextTargetFrame);
     }
 
     private static void ReflectionRegistrationAndCodecRoundTrip()
@@ -347,7 +378,8 @@ internal static class Program
     private static LockstepEngine CreateCounterEngine(
         out Context<Entity> world,
         out TestCounter counter,
-        ILockstepCommandTransport transport = null)
+        ILockstepCommandTransport transport = null,
+        LockstepConfiguration configuration = null)
     {
         world = new Context<Entity>(ComponentCount, () => new Entity());
         counter = new TestCounter();
@@ -356,7 +388,7 @@ internal static class Program
         var simulation = new DelegateLockstepSimulation(
             simulationWorld,
             _ => simulationWorld.FindEntity(0).GetLockstepComponent<TestCounter>().Value++);
-        return new LockstepEngine(Configuration(), simulation, Registry(), transport);
+        return new LockstepEngine(configuration ?? Configuration(), simulation, Registry(), transport);
     }
 
     private static LockstepCommandRegistry Registry()

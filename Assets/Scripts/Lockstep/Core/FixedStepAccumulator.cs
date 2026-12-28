@@ -21,7 +21,10 @@ namespace ECSLock.Lockstep
             _configuration.Validate();
         }
 
-        public int Advance(Fix64 elapsedTime, LockstepEngine engine)
+        public int Advance(
+            Fix64 elapsedTime,
+            LockstepEngine engine,
+            Action beforeFrame = null)
         {
             if (engine == null)
             {
@@ -37,6 +40,9 @@ namespace ECSLock.Lockstep
             var steps = 0;
             while (_accumulator >= engine.DeltaTime && steps < _configuration.MaxStepsPerAdvance)
             {
+                // Input submission belongs immediately before its corresponding
+                // simulation step, including every catch-up step in one render frame.
+                beforeFrame?.Invoke();
                 engine.AdvanceOneFrame();
                 _accumulator -= engine.DeltaTime;
                 steps++;

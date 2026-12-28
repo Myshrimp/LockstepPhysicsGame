@@ -435,7 +435,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   gravity: {XRaw: 0, YRaw: -42133629173, ZRaw: 0}
-  ticksPerSecond: 50
+  lockstepConfiguration: {fileID: 0}
+  localPlayerId: 0
 --- !u!4 &2000000045
 Transform:
   m_ObjectHideFlags: 0
